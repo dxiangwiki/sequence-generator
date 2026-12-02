@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>序列生成器</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --border: #e3e8f0;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --primary: #4f6ef7;
+    --primary-hover: #3d5ae0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .wrapper { width: 100%; max-width: 680px; }
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 4px 16px rgba(31, 41, 55, 0.06);
+  }
+  .section-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 13px; color: var(--muted); font-weight: 500; }
+  input {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.15);
+  }
+  .radio-group { display: flex; flex-wrap: wrap; gap: 12px; }
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    flex: 1;
+    justify-content: center;
+    transition: all .15s;
+  }
+  .radio-group label:has(input:checked) {
+    border-color: var(--primary);
+    background: rgba(79, 110, 247, 0.08);
+    color: var(--primary);
+    font-weight: 500;
+  }
+  .radio-group input { accent-color: var(--primary); height: auto; padding: 0; }
+  .actions { display: flex; gap: 12px; margin: 20px 0; }
+  button {
+    height: 42px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .05s;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: #f3f4f6; }
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: "SF Mono", Consolas, "Courier New", monospace;
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+    line-height: 1.7;
+  }
+  textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.15);
+  }
+  .result-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .error { color: #dc2626; font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1f2937;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <h1>序列生成器</h1>
+  <p class="subtitle">自定义起始值、终止值与步长（默认 1，支持负值递减），多种分隔形式一键导出</p>
+
+  <div class="card">
+    <div class="section-title">配置区域</div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="startVal">起始值</label>
+        <input type="number" id="startVal" value="1" step="any">
+      </div>
+      <div class="field">
+        <label for="endVal">终止值</label>
+        <input type="number" id="endVal" value="10" step="any">
+      </div>
+      <div class="field">
+        <label for="stepVal">步长（可为负值）</label>
+        <input type="number" id="stepVal" value="1" step="any">
+      </div>
+      <div class="field full">
+        <label>分隔形式</label>
+        <div class="radio-group" id="separator">
+          <label><input type="radio" name="separator" value="newline" checked> 换行</label>
+          <label><input type="radio" name="separator" value="tab"> 制表符</label>
+          <label><input type="radio" name="separator" value="comma"> 逗号</label>
+          <label><input type="radio" name="separator" value="semicolon"> 分号</label>
+          <label><input type="radio" name="separator" value="space"> 空格</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="generateBtn">生成序列</button>
+      <button class="btn-secondary" id="copyBtn">复制结果</button>
+    </div>
+
+    <div class="error" id="errorMsg"></div>
+
+    <textarea id="result" readonly placeholder="生成的序列将显示在这里…"></textarea>
+    <div class="result-meta">
+      <span id="resultCount">共 0 个数字</span>
+      <span>结果可直接复制使用</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+  const startVal = document.getElementById('startVal');
+  const endVal = document.getElementById('endVal');
+  const stepVal = document.getElementById('stepVal');
+  const result = document.getElementById('result');
+  const errorMsg = document.getElementById('errorMsg');
+  const resultCount = document.getElementById('resultCount');
+  const toast = document.getElementById('toast');
+
+  const MAX_ITEMS = 10000;
+
+  function showError(msg) { errorMsg.textContent = msg || ''; }
+
+  function decimalsOf(v) {
+    const s = String(v);
+    return s.includes('.') ? s.split('.')[1].length : 0;
+  }
+
+  function format(v, decimals) {
+    if (decimals === 0) return String(Math.round(v));
+    return Number(v.toFixed(decimals)).toString();
+  }
+
+  function generate() {
+    showError('');
+
+    if (startVal.value === '' || endVal.value === '' || stepVal.value === '') {
+      showError('请填写起始值、终止值和步长。');
+      return;
+    }
+
+    const start = Number(startVal.value);
+    const end = Number(endVal.value);
+    const step = Number(stepVal.value);
+
+    if (isNaN(start) || isNaN(end) || isNaN(step)) {
+      showError('请输入有效的数字。');
+      return;
+    }
+    if (step === 0) {
+      showError('步长不能为 0。');
+      return;
+    }
+    if (step > 0 && start > end) {
+      showError('步长为正时，起始值不能大于终止值；如需递减，请将步长设为负数。');
+      return;
+    }
+    if (step < 0 && start < end) {
+      showError('步长为负时，起始值不能小于终止值；如需递增，请将步长设为正数。');
+      return;
+    }
+
+    const decimals = Math.max(decimalsOf(startVal.value), decimalsOf(endVal.value), decimalsOf(stepVal.value));
+    const eps = 1e-9;
+    const list = [];
+    let current = start;
+
+    for (let i = 0; i < MAX_ITEMS; i++) {
+      if (step > 0) {
+        if (current > end + eps) break;
+      } else {
+        if (current < end - eps) break;
+      }
+      list.push(format(current, decimals));
+      current = current + step;
+    }
+
+    if (list.length >= MAX_ITEMS) {
+      showError('生成数量超过上限 ' + MAX_ITEMS + '，请调大步长或缩小数值范围。');
+      return;
+    }
+
+    const sepMap = { newline: '\n', tab: '\t', comma: ',', semicolon: ';', space: ' ' };
+    const sep = sepMap[document.querySelector('input[name="separator"]:checked').value] ?? '\n';
+
+    result.value = list.join(sep);
+    resultCount.textContent = '共 ' + list.length + ' 个数字';
+  }
+
+  function copyResult() {
+    if (!result.value) { showError('暂无可复制的结果，请先生成序列。'); return; }
+    showError('');
+    const text = result.value;
+    const done = () => { toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    result.select();
+    try { document.execCommand('copy'); done(); } catch (e) { showError('复制失败，请手动选择复制。'); }
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', generate);
+  document.getElementById('copyBtn').addEventListener('click', copyResult);
+  generate();
+</script>
+</body>
+</html>
